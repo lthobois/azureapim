@@ -2,39 +2,30 @@
 
 ## Objectif opérationnel
 
-Protéger l’API du laboratoire par la validation d'un jeton OAuth 2.0 (Open Authorization) émis par Microsoft Entra ID, publier le portail des développeurs, connecter Application Insights et Log Analytics, puis analyser l'usage et écrire une requête de détection d'usage anormal.
+Protéger l’API Petstore par la validation d'un jeton OAuth 2.0 (Open Authorization) émis par Microsoft Entra ID, publier le portail des développeurs, connecter Application Insights et Log Analytics, puis analyser l'usage et écrire une requête de détection d'usage anormal.
 
 ## Situation professionnelle simulée
 
-La clé d'abonnement identifie un consommateur mais ne prouve pas son identité : quiconque l'obtient peut l'utiliser. Vous exigez désormais un jeton émis par Microsoft Entra ID pour appeler l’API du laboratoire, vous ouvrez le portail des développeurs et vous mettez en place la supervision qui permettra de repérer un usage anormal.
+La clé d'abonnement identifie un consommateur mais ne prouve pas son identité : quiconque l'obtient peut l'utiliser. Vous exigez désormais un jeton émis par Microsoft Entra ID pour appeler l’API Petstore, vous ouvrez le portail des développeurs et vous mettez en place la supervision qui permettra de repérer un usage anormal.
 
 ## Résultat attendu
 
 À la fin de l'atelier, vous disposez :
 
 - des inscriptions d'applications `apim-fdx-NN-api` et `apim-fdx-NN-client` ;
-- de l’API du laboratoire qui renvoie 401 sans jeton valide et 200 avec un jeton ;
+- de l’API Petstore qui renvoie 401 sans jeton valide et 200 avec un jeton ;
 - en bonus, du portail des développeurs publié ;
-- d'Application Insights `appi-apim-NN` et de l'espace de travail Log Analytics `log-apim-NN` alimentés par l'instance ;
-- en bonus, d’une requête KQL (Kusto Query Language) de détection d'usage anormal dans `C:\APIM\reponses-atelier4.txt`.
+- d'Application Insights `appi-apim-NN` et de l'espace de travail Log Analytics `log-apim-NN` alimentés par l'instance.
 
 ## Environnement
 
-Choisissez le même service qu’à l’atelier 2. Dans cet atelier, « API du laboratoire » désigne l’API de la première colonne.
-
-| API du laboratoire | Opération de test | Valeur de `ROUTE` |
-|---|---|---|
-| Contrôle d’état (Azure Functions) | Vérifier l’état du service | `/controle-etat/health` |
-| Petstore | Returns pet inventories by status | `/petstore/store/inventory` |
-
-Dans Cloud Shell, définissez la route avant le premier appel. Adaptez la valeur si vous utilisez Petstore.
+Dans Cloud Shell, définissez la route de l’opération **Returns pet inventories by status** de Petstore avant le premier appel.
 
 ~~~bash
-ROUTE='/controle-etat/health'
+ROUTE='/petstore/store/inventory'
 ~~~
 
-
-- Instance Basic v2 de [l’atelier 1](Atelier01_Composants_et_niveaux.md), l’API du laboratoire et Statut de [l’atelier 2](Atelier02_Deploiement_et_exposition.md), produit **Partenaires**, abonnement `partenaire-NN` et limite de l’[atelier 3](Atelier03_Produits_et_politiques.md). Retrouvez **Gateway URL** dans **Overview** et la clé primaire dans **APIs** > **Subscriptions** > `partenaire-NN`.
+- Instance Basic v2 de [l’atelier 1](Atelier01_Composants_et_niveaux.md), l’API Petstore et Statut de [l’atelier 2](Atelier02_Deploiement_et_exposition.md), produit **Partenaires**, abonnement `partenaire-NN` et limite de l’[atelier 3](Atelier03_Produits_et_politiques.md). Retrouvez **Gateway URL** dans **Overview** et la clé primaire dans **APIs** > **Subscriptions** > `partenaire-NN`.
 - Droit de créer des inscriptions d'applications dans Microsoft Entra ID : [portail Azure](https://portal.azure.com) → **Microsoft Entra ID** → **App registrations**. Si ce droit vous est refusé, le formateur vous remet les identifiants de deux inscriptions préparées.
 - Azure Cloud Shell en **Bash**, avec les variables `GW` et `KEY` (clé primaire de `partenaire-NN`) :
 
@@ -54,25 +45,11 @@ Chaque tâche porte une référence de la forme **A4-2.2.1** : atelier, thémati
 | Étape | Thématique |
 |---|---|
 | 1 | Inscrire l'API et le client dans Entra ID |
-| 2 | Protéger l’API du laboratoire par un jeton |
+| 2 | Protéger l’API Petstore par un jeton |
 | 3 | Appeler l'API sans puis avec jeton |
 | 4 | Publier le portail des développeurs (optionnel) |
 | 5 | Connecter la supervision et générer du trafic |
 | 6 | Analyser l'usage et détecter une anomalie |
-
-## Fichier de réponses
-
-Seule l'étape 6 demande une prise de notes, dans `C:\APIM\reponses-atelier4.txt` :
-
-```text
-ATELIER 4 - Detection d'usage anormal
-
-Requete KQL retenue :
-Seuils choisis et justification :
-Reaction prevue si la requete renvoie un resultat :
-```
-
-Ne notez jamais un secret client ni une clé d'abonnement dans ce fichier.
 
 ## Déroulé de l'atelier
 
@@ -102,7 +79,7 @@ Dans le flux d'identifiants client, deux applications sont déclarées dans Entr
 
 **Résultat attendu :** la page **Expose an API** de `apim-fdx-NN-api` affiche l'URI `api://` suivi de son ID d'application. La valeur du secret n'est affichée qu'une fois : si vous l'avez perdue ou si la session Cloud Shell a expiré, créez un nouveau secret plutôt que de chercher l'ancien. Un message « Vous n'êtes pas autorisé à créer des inscriptions » signifie que le locataire l'interdit : signalez la référence **A4-1.1.1**.
 
-### 2. Protéger l’API du laboratoire par un jeton
+### 2. Protéger l’API Petstore par un jeton
 
 #### Pourquoi cette étape
 
@@ -113,9 +90,9 @@ La passerelle valide la signature, l'émetteur, l'audience et l'expiration du je
 - **A4-2.1.1** — Dans l'instance, ouvrez **APIs** > **Named values** > **+ Add** : nom et nom d'affichage `tenant-id`, type **Plain**, valeur : l'ID de l'annuaire. Enregistrez.
 - **A4-2.1.2** — Ajoutez de même `api-app-id` avec l'ID d'application de `apim-fdx-NN-api`.
 
-#### 2.2. Ajouter validate-azure-ad-token en entrée de toutes les opérations de l’API du laboratoire
+#### 2.2. Ajouter validate-azure-ad-token en entrée de toutes les opérations de l’API Petstore
 
-- **A4-2.2.1** — Ouvrez l’API du laboratoire, **All operations**, puis l'éditeur de code de la section **Inbound processing**.
+- **A4-2.2.1** — Ouvrez l’API Petstore, **All operations**, puis l'éditeur de code de la section **Inbound processing**.
 - **A4-2.2.2** — Remplacez la section `<inbound>` par le bloc suivant, puis enregistrez :
 
     ```xml
@@ -139,7 +116,7 @@ La passerelle valide la signature, l'émetteur, l'audience et l'expiration du je
 
 Les appels comparés prouvent que la clé seule ne suffit plus et que seul un client authentifié par Entra ID accède à l'API.
 
-#### 3.1. Appeler l’API du laboratoire avec la clé seule
+#### 3.1. Appeler l’API Petstore avec la clé seule
 
 - **A4-3.1.1** — Dans Cloud Shell :
 
@@ -166,7 +143,7 @@ Les appels comparés prouvent que la clé seule ne suffit plus et que seul un cl
     echo "$P" | base64 -d | jq '{aud, iss, appid, azp, ver, exp}'
     ```
 
-#### 3.3. Appeler l’API du laboratoire avec la clé et le jeton, puis avec un jeton altéré
+#### 3.3. Appeler l’API Petstore avec la clé et le jeton, puis avec un jeton altéré
 
 - **A4-3.3.1** — Après une minute sans appel, lancez :
 
@@ -175,9 +152,9 @@ Les appels comparés prouvent que la clé seule ne suffit plus et que seul un cl
     curl -s -o /dev/null -w "%{http_code}\n" "$GW$ROUTE" -H "Ocp-Apim-Subscription-Key: $KEY" -H "Authorization: Bearer ${TOKEN}x"
     ```
 
-**Résultat attendu :** avec la clé seule, la passerelle renvoie **401** et un message d'erreur sur le jeton absent ou invalide. Le jeton commence par `eyJ` ; ses revendications montrent `aud` égal à `api://<API_ID>` (jeton v1) ou à `<API_ID>` (jeton v2), `iss` contenant votre ID de locataire, `appid` ou `azp` égal à `CLIENT_ID`, et `exp` sous forme de date Unix. Avec la clé et le jeton, l'appel renvoie **200** et l'en-tête `x-correlation-id`. Le jeton altéré renvoie **401** : la signature n'est plus valide. Si `TOKEN` vaut `null`, affichez la réponse d'Entra ID en retirant `| jq -r .access_token` : un code `AADSTS7000215` signale un secret erroné, `AADSTS500011` une étendue inconnue. La console de test du portail Azure renvoie désormais 401 sur l’API du laboratoire, car elle n'envoie pas de jeton : c'est attendu.
+**Résultat attendu :** avec la clé seule, la passerelle renvoie **401** et un message d'erreur sur le jeton absent ou invalide. Le jeton commence par `eyJ` ; ses revendications montrent `aud` égal à `api://<API_ID>` (jeton v1) ou à `<API_ID>` (jeton v2), `iss` contenant votre ID de locataire, `appid` ou `azp` égal à `CLIENT_ID`, et `exp` sous forme de date Unix. Avec la clé et le jeton, l'appel renvoie **200** et l'en-tête `x-correlation-id`. Le jeton altéré renvoie **401** : la signature n'est plus valide. Si `TOKEN` vaut `null`, affichez la réponse d'Entra ID en retirant `| jq -r .access_token` : un code `AADSTS7000215` signale un secret erroné, `AADSTS500011` une étendue inconnue. La console de test du portail Azure renvoie désormais 401 sur l’API Petstore, car elle n'envoie pas de jeton : c'est attendu.
 
-Le dernier réglage retire le jeton avant l’appel au service principal. Dans le parcours Petstore, si l’appel direct à `https://petstore3.swagger.io/api/v3/store/inventory` renvoie `500`, ajoutez temporairement une opération `GET /atelier4-sonde` dans Petstore. Dans sa section `inbound`, après `<base />`, ajoutez `<return-response><set-status code="200" reason="OK" /></return-response>`. Rejouez les trois appels sur `/petstore/atelier4-sonde`. Vous devez obtenir `401`, `200`, puis `401`. Le `<base />` applique les contrôles d’authentification avant la réponse simulée.
+Le dernier réglage retire le jeton avant l’appel au service principal. Si l’appel direct à `https://petstore3.swagger.io/api/v3/store/inventory` renvoie `500`, ajoutez temporairement une opération `GET /atelier4-sonde` dans Petstore. Dans sa section `inbound`, après `<base />`, ajoutez `<return-response><set-status code="200" reason="OK" /></return-response>`. Rejouez les trois appels sur `/petstore/atelier4-sonde`. Vous devez obtenir `401`, `200`, puis `401`. Le `<base />` applique les contrôles d’authentification avant la réponse simulée.
 
 ### 4. Publier le portail des développeurs (optionnel)
 
@@ -270,9 +247,8 @@ Après l’activation d’un nouveau paramètre de diagnostic, Azure Monitor ind
 
 #### 6.3. (Optionnel) Écrire une requête de détection et définir la réaction associée
 
-- **A4-6.3.1** — Créez `C:\APIM\reponses-atelier4.txt` avec la trame de la section « Fichier de réponses ».
-- **A4-6.3.2** — Écrivez dans l'onglet **Logs** de l'instance une requête qui signale, par intervalle de 5 minutes, les adresses IP ou les abonnements présentant plus de 10 réponses 401 ou plus de 5 réponses 429. Exécutez-la, puis copiez-la dans le fichier avec vos seuils et la réaction prévue. Enregistrez.
-- **A4-6.3.3** — Comparez votre requête à la section « Réponses de référence ».
+- **A4-6.3.1** — Écrivez dans l'onglet **Logs** de l'instance une requête qui signale, par intervalle de 5 minutes, les adresses IP ou les abonnements présentant plus de 10 réponses 401 ou plus de 5 réponses 429. Exécutez-la, puis expliquez la réaction prévue si un seuil est dépassé.
+- **A4-6.3.2** — Comparez votre requête à la section « Réponses de référence ».
 
 **Résultat attendu :** la requête Application Insights liste les opérations appelées avec leurs codes 200, 401 et 429 ; le mappage d’application montre la dépendance vers le nom d’hôte du service choisi avec sa durée moyenne. L'analytique et la table `ApiManagementGatewayLogs` présentent les mêmes appels, ventilés par API, code de réponse et abonnement `partenaire-NN`. Votre requête de détection renvoie au moins une ligne correspondant aux rafales de l'étape 5, avec l'adresse IP de Cloud Shell. Si l'analytique ou la table sont vides, les journaux ne sont pas encore arrivés : attendez cinq minutes de plus ; si elles restent vides après quinze minutes, vérifiez le paramètre de diagnostic de la tâche **A4-5.3.1**.
 
@@ -288,10 +264,9 @@ Après l’activation d’un nouveau paramètre de diagnostic, Azure Monitor ind
 
 ## Validation finale
 
-- l’API du laboratoire renvoie 401 sans jeton et 200 avec la clé et un jeton valide.
+- l’API Petstore renvoie 401 sans jeton et 200 avec la clé et un jeton valide.
 - Si vous avez réalisé l’étape 4, le portail des développeurs est publié ; le produit Partenaires n'apparaît pas aux visiteurs anonymes.
 - Application Insights `appi-apim-NN` et la table `ApiManagementGatewayLogs` contiennent les appels de l'atelier.
-- Si vous avez réalisé l’étape 6.3, `C:\APIM\reponses-atelier4.txt` contient une requête de détection, ses seuils et la réaction prévue, comparés à la référence.
 
 ## Réponses de référence
 

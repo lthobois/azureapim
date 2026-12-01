@@ -1,15 +1,5 @@
 # Atelier 2 - Exposer et tester ses premières API
 
-## Variante pilote Azure Functions
-
-Cette variante remplace l’import Petstore pendant le pilote. Conservez la fonction et l’API Contrôle d’état pour les ateliers 3 et 4. Dans ces deux ateliers, choisissez la route `/controle-etat/health`.
-
-1. Reprenez l’instance de l’atelier 1. Dans [l’atelier 5](Atelier05_Trois_services_principaux.md), suivez les tâches **A5-1.1.1** à **A5-2.2.1** pour importer le projet, déployer la fonction Python et vérifier la réponse directe `200` à `/api/health`.
-2. Dans **APIs > APIs > Add API > OpenAPI**, importez le fichier [openapi.yaml](Projets/function-python/openapi.yaml) et utilisez le suffixe `controle-etat`. Dans **Settings**, saisissez `https://<nom-d’hôte-de-la-fonction>/api` dans **Web service URL** et gardez **Subscription required** coché. Le contrat définit le chemin `/health`. La passerelle l’ajoute à l’adresse de base du service.
-3. Dans **Design**, vérifiez que l’opération **GET /health** figure dans la liste. Dans **Test**, sélectionnez **Vérifier l’état du service** et cliquez sur **Trace**. Vérifiez le `200` et le champ `backend` à `function-python`. Dans **Backend**, comparez le chemin envoyé à la fonction, `/api/health`, avec le chemin public `/controle-etat/health`. Si l’opération existe et que la passerelle renvoie `404` juste après l’import, attendez quelques secondes puis réessayez avant de modifier le chemin.
-4. Reprenez la méthode de la tâche **A2-3.3.1** pour obtenir la clé d’accès total. Vérifiez `401` pour `/controle-etat/health` sans clé, `200` avec la clé et `404` pour `/controle-etat/absent` avec la clé. Expliquez à quel stade chaque réponse est produite.
-5. Suivez la thématique 4 pour créer **Statut** et obtenir une réponse simulée sans appel à la fonction. Appliquez le nettoyage convenu en fin de parcours si aucune activité suivante n’utilise la fonction.
-
 ## Objectif opérationnel
 
 Dans votre instance Azure API Management Basic v2, publier deux interfaces de programmation d’application (API). Importer l'API Swagger Petstore à partir de sa spécification OpenAPI, configurer une opération, la tester depuis le portail et depuis la ligne de commande, puis créer une API simulée.
@@ -24,8 +14,7 @@ Vous devez publier une API existante derrière une passerelle sans modifier le s
 
 - de l'instance `apim-fdx-NN-<initiales>` en ligne, au niveau Basic v2 ;
 - de l'API **Petstore** publiée sous `https://apim-fdx-NN-<initiales>.azure-api.net/petstore`, testée avec et sans clé ;
-- de l'API simulée **Statut**, qui répond à `GET /statut/ping` sans service principal ;
-- si vous faites le bonus, de votre liste de contrôle avant production dans `C:\APIM\reponses-atelier2.txt`.
+- de l'API simulée **Statut**, qui répond à `GET /statut/ping` sans service principal.
 
 Après cet atelier, vous pouvez enchaîner avec [l’atelier 5](Atelier05_Trois_services_principaux.md) pour créer et tester vos propres services Azure Functions, App Service et Docker. Les ateliers 3 et 4 reprennent les API Petstore et Statut configurées ici.
 
@@ -52,20 +41,6 @@ Chaque tâche porte une référence de la forme **A2-3.2.1** : atelier, thémati
 | 3 | Configurer et tester l'API |
 | 4 | Créer l'API simulée Statut |
 | 5 | Vérifier avant la production (optionnel) |
-
-## Fichier de réponses
-
-L’étape optionnelle 5 demande une prise de notes, dans `C:\APIM\reponses-atelier2.txt` :
-
-```text
-ATELIER 2 - Verifications avant production
-
-Verification 1 :
-  Comment la controler :
-Verification 2 :
-  Comment la controler :
-(jusqu'a 6 verifications)
-```
 
 ## Déroulé de l'atelier
 
@@ -196,9 +171,8 @@ Une API qui répond n'est pas encore prête pour des consommateurs réels. Vous 
 
 #### 5.1. Établir six vérifications avant production et leur moyen de contrôle
 
-- **A2-5.1.1** — Créez `C:\APIM\reponses-atelier2.txt` avec la trame de la section « Fichier de réponses ».
-- **A2-5.1.2** — Notez six vérifications à mener avant d'ouvrir Petstore à des consommateurs, chacune avec la manière de la contrôler dans l'instance ou par un appel. Enregistrez.
-- **A2-5.1.3** — Comparez votre liste à la section « Réponses de référence ».
+- **A2-5.1.1** — Identifiez six vérifications à mener avant d’ouvrir Petstore à des consommateurs et expliquez comment effectuer chacune dans l’instance ou par un appel.
+- **A2-5.1.2** — Comparez votre liste à la section « Réponses de référence ».
 
 **Résultat attendu :** votre liste couvre au moins quatre des domaines de la référence : documentation, transport, contrôle d'accès, protection du service principal, consommation, supervision, évolution, disponibilité.
 
@@ -217,7 +191,6 @@ Une API qui répond n'est pas encore prête pour des consommateurs réels. Vous 
 - La vue d'ensemble de l'instance affiche **Online** et **Basic v2**.
 - `curl -s -o /dev/null -w "%{http_code}\n" "$GW/petstore/store/inventory" -H "Ocp-Apim-Subscription-Key: $KEY"` affiche `200`, et `401` sans l'en-tête.
 - `curl -s "$GW/statut/ping" -H "Ocp-Apim-Subscription-Key: $KEY"` renvoie l'exemple simulé.
-- Si vous avez réalisé le bonus, `C:\APIM\reponses-atelier2.txt` contient six vérifications comparées à la référence.
 
 ## Réponses de référence
 

@@ -6,36 +6,27 @@ Créer un produit regroupant plusieurs API, gérer un abonnement et la rotation 
 
 ## Situation professionnelle simulée
 
-L’API du laboratoire et l'API Statut de l'atelier 2 sont appelables par quiconque possède la clé d'accès total. Vous les proposez désormais à des consommateurs sous la forme d'un produit **Partenaires**, avec un abonnement par consommateur et des limites qui protègent le service principal.
+L’API Petstore et l'API Statut de l'atelier 2 sont appelables par quiconque possède la clé d'accès total. Vous les proposez désormais à des consommateurs sous la forme d'un produit **Partenaires**, avec un abonnement par consommateur et des limites qui protègent le service principal.
 
 ## Résultat attendu
 
 À la fin de l'atelier, vous disposez :
 
-- du produit **Partenaires** publié, contenant l’API du laboratoire et Statut ;
+- du produit **Partenaires** publié, contenant l’API Petstore et Statut ;
 - de l'abonnement `partenaire-NN` dont la clé primaire a été régénérée ;
 - d'une limitation à 5 appels par minute et d'un quota de 200 appels par heure sur le produit ;
-- de l'en-tête `X-Correlation-Id` ajouté aux réponses de l’API du laboratoire ;
-- en bonus, de la version `v2` de Statut, appelable sous `/statut/v2/ping` ;
-- d'un seuil de limitation justifié dans `C:\APIM\reponses-atelier3.txt`.
+- de l'en-tête `X-Correlation-Id` ajouté aux réponses de l’API Petstore ;
+- en bonus, de la version `v2` de Statut, appelable sous `/statut/v2/ping`.
 
 ## Environnement
 
-Choisissez le même service qu’à l’atelier 2. Dans cet atelier, « API du laboratoire » désigne l’API de la première colonne.
-
-| API du laboratoire | Opération de test | Valeur de `ROUTE` |
-|---|---|---|
-| Contrôle d’état (Azure Functions) | Vérifier l’état du service | `/controle-etat/health` |
-| Petstore | Returns pet inventories by status | `/petstore/store/inventory` |
-
-Dans Cloud Shell, définissez la route avant le premier appel. Adaptez la valeur si vous utilisez Petstore.
+Dans Cloud Shell, définissez la route de l’opération **Returns pet inventories by status** de Petstore avant le premier appel.
 
 ~~~bash
-ROUTE='/controle-etat/health'
+ROUTE='/petstore/store/inventory'
 ~~~
 
-
-- Terminez le parcours choisi dans [l’atelier 2](Atelier02_Deploiement_et_exposition.md) pour disposer de l’API du laboratoire et de Statut sur l’instance de l’atelier 1. Pour reprendre, recherchez **API Management services**, filtrez sur `rg-apim-NN`, ouvrez votre instance, puis copiez **Overview** > **Gateway URL**. Sous **APIs** > **APIs**, vérifiez que l’API du laboratoire et Statut sont présentes.
+- Terminez [l’atelier 2](Atelier02_Deploiement_et_exposition.md) pour disposer de l’API Petstore et de Statut sur l’instance de l’atelier 1. Pour reprendre, recherchez **API Management services**, filtrez sur `rg-apim-NN`, ouvrez votre instance, puis copiez **Overview** > **Gateway URL**. Sous **APIs** > **APIs**, vérifiez que l’API Petstore et Statut sont présentes.
 - Azure Cloud Shell en **Bash**. Si la session a expiré, redéfinissez la variable `GW` :
 
     ```bash
@@ -56,18 +47,6 @@ Chaque tâche porte une référence de la forme **A3-3.3.1** : atelier, thémati
 | 4 | Publier une version v2 (optionnel) |
 | 5 | Choisir un seuil pour un usage réel (optionnel) |
 
-## Fichier de réponses
-
-Seule l'étape 5 demande une prise de notes, dans `C:\APIM\reponses-atelier3.txt` :
-
-```text
-ATELIER 3 - Seuil de limitation
-
-Limite retenue (appels par minute et par abonnement) :
-Calcul :
-Comportement attendu du client au depassement :
-```
-
 ## Déroulé de l'atelier
 
 ### 1. Créer le produit Partenaires
@@ -76,17 +55,17 @@ Comportement attendu du client au depassement :
 
 Les consommateurs s'abonnent à un produit, pas à une API. Le produit porte la visibilité, les conditions d'abonnement et les limites communes à toutes ses API.
 
-#### 1.1. Créer le produit Partenaires publié, avec abonnement requis, sans approbation, contenant l’API du laboratoire et Statut
+#### 1.1. Créer le produit Partenaires publié, avec abonnement requis, sans approbation, contenant l’API Petstore et Statut
 
 - **A3-1.1.1** — Dans l'instance, ouvrez **APIs** > **Products** > **+ Add**.
 - **A3-1.1.2** — Renseignez le nom d'affichage `Partenaires`, l'ID `partenaires` et la description `Produit des consommateurs partenaires`. Cochez **Published** et **Requires subscription** ; laissez **Requires approval** décoché.
-- **A3-1.1.3** — Dans la zone **APIs**, sélectionnez l’API du laboratoire et **Statut**, puis cliquez sur **Create**. Si le sélecteur se ferme après le premier choix, créez le produit et ouvrez **Overview** > **Add API**. Sélectionnez l’API manquante, puis cliquez sur **Select**.
+- **A3-1.1.3** — Dans la zone **APIs**, sélectionnez l’API Petstore et **Statut**, puis cliquez sur **Create**. Si le sélecteur se ferme après le premier choix, créez le produit et ouvrez **Overview** > **Add API**. Sélectionnez l’API manquante, puis cliquez sur **Select**.
 
 #### 1.2. Rendre le produit visible du groupe Développeurs
 
 - **A3-1.2.1** — Dans **Products**, ouvrez **Partenaires** > **Product** > **Visibility**. Si **Developers** est absent de la liste, cliquez sur **+ Add group**, sélectionnez **Developers**, puis cliquez sur **Select**. Vérifiez que le groupe apparaît. Cette association rend le produit visible à ses membres dans le portail des développeurs. [Création et publication d’un produit](https://learn.microsoft.com/en-us/azure/api-management/api-management-howto-add-products).
 
-**Résultat attendu :** la liste des produits affiche **Partenaires** à l'état **Published** ; sa rubrique **APIs** liste l’API du laboratoire et Statut, et son contrôle d'accès les groupes **Administrators** et **Developers**. Les invités, c'est-à-dire les visiteurs anonymes du portail des développeurs, ne voient pas ce produit : vous le vérifierez à l'atelier 4.
+**Résultat attendu :** la liste des produits affiche **Partenaires** à l'état **Published** ; sa rubrique **APIs** liste l’API Petstore et Statut, et son contrôle d'accès les groupes **Administrators** et **Developers**. Les invités, c'est-à-dire les visiteurs anonymes du portail des développeurs, ne voient pas ce produit : vous le vérifierez à l'atelier 4.
 
 ### 2. Gérer l'abonnement et ses clés
 
@@ -99,7 +78,7 @@ L'abonnement matérialise le droit d'un consommateur. Ses deux clés permettent 
 - **A3-2.1.1** — Ouvrez **APIs** > **Subscriptions** > **+ Add subscription**. Renseignez le nom `partenaire-NN`, le nom d'affichage `Partenaire NN`, la valeur **Product** du champ **Scope** et le produit **Partenaires**, puis cliquez sur **Create**.
 - **A3-2.1.2** — Ouvrez le menu `...` de `partenaire-NN`, cliquez sur **Show/hide keys** et copiez la clé primaire.
 
-#### 2.2. Appeler l’API du laboratoire et Statut avec la clé de partenaire-NN
+#### 2.2. Appeler l’API Petstore et Statut avec la clé de partenaire-NN
 
 - **A3-2.2.1** — Dans Cloud Shell, remplacez la clé d'accès total par celle de l'abonnement, puis appelez les deux API :
 
@@ -151,9 +130,9 @@ La limitation de débit protège le service principal des rafales ; le quota enc
 
 Le quota porte sur 200 appels par heure. Son dépassement se lit dans la réponse **403** et l’en-tête `Retry-After`. Pour isoler ce résultat lors d’un essai, utilisez un produit de test muni du quota seul et une opération avec un service principal qui répond. La rafale sur Statut à l’étape 3.3 vérifie la limite de débit à court terme. [Politique de quota par abonnement](https://learn.microsoft.com/en-us/azure/api-management/quota-policy).
 
-#### 3.2. Ajouter l'en-tête X-Correlation-Id en sortie de toutes les opérations de l’API du laboratoire
+#### 3.2. Ajouter l'en-tête X-Correlation-Id en sortie de toutes les opérations de l’API Petstore
 
-- **A3-3.2.1** — Ouvrez l’API du laboratoire, sélectionnez **All operations**, puis l'éditeur de code `</>` de la zone **Outbound processing**.
+- **A3-3.2.1** — Ouvrez l’API Petstore, sélectionnez **All operations**, puis l'éditeur de code `</>` de la zone **Outbound processing**.
 - **A3-3.2.2** — Remplacez la section `<outbound>` par le bloc suivant, puis cliquez sur **Save** :
 
     ```xml
@@ -179,9 +158,9 @@ Le quota porte sur 200 appels par heure. Son dépassement se lit dans la répons
     curl -i "$GW/statut/ping" -H "Ocp-Apim-Subscription-Key: $KEY"
     ```
 
-#### 3.4. Vérifier l'en-tête X-Correlation-Id sur une réponse de l’API du laboratoire
+#### 3.4. Vérifier l'en-tête X-Correlation-Id sur une réponse de l’API Petstore
 
-- **A3-3.4.1** — Attendez la durée indiquée par `Retry-After`, puis affichez les en-têtes d'une réponse de l’API du laboratoire :
+- **A3-3.4.1** — Attendez la durée indiquée par `Retry-After`, puis affichez les en-têtes d'une réponse de l’API Petstore :
 
     ```bash
     curl -s -D - -o /dev/null "$GW$ROUTE" -H "Ocp-Apim-Subscription-Key: $KEY" | grep -i -E "HTTP/|x-correlation-id"
@@ -189,7 +168,7 @@ Le quota porte sur 200 appels par heure. Son dépassement se lit dans la répons
 
 - **A3-3.4.2** — Dans **Test**, sélectionnez l’opération indiquée dans le tableau et envoyez la requête et lisez les en-têtes de la réponse.
 
-**Résultat attendu :** la rafale commence par des **200**, puis le refus **429** apparaît. Le rang du premier refus peut varier sur la passerelle v2. Si les huit appels passent, enchaînez quelques appels rapides et vérifiez que vous utilisez la clé du produit. [Comportement de la politique rate-limit](https://learn.microsoft.com/en-us/azure/api-management/rate-limit-policy). L'appel détaillé affiche `HTTP/1.1 429`, un en-tête `Retry-After` en secondes et un message indiquant que la limite de débit est dépassée. L'appel à l’API du laboratoire renvoie **200** et un en-tête `x-correlation-id` contenant un identifiant unique, différent à chaque appel. Dans la console de test, l'en-tête est également présent, mais la limitation ne s'applique pas : la console utilise l'abonnement d'accès total, qui n'appartient pas au produit Partenaires, donc les politiques du produit ne s'exécutent pas. Si la politique est refusée à l'enregistrement, l'éditeur indique la ligne en erreur : vérifiez la fermeture des balises.
+**Résultat attendu :** la rafale commence par des **200**, puis le refus **429** apparaît. Le rang du premier refus peut varier sur la passerelle v2. Si les huit appels passent, enchaînez quelques appels rapides et vérifiez que vous utilisez la clé du produit. [Comportement de la politique rate-limit](https://learn.microsoft.com/en-us/azure/api-management/rate-limit-policy). L'appel détaillé affiche `HTTP/1.1 429`, un en-tête `Retry-After` en secondes et un message indiquant que la limite de débit est dépassée. L'appel à l’API Petstore renvoie **200** et un en-tête `x-correlation-id` contenant un identifiant unique, différent à chaque appel. Dans la console de test, l'en-tête est également présent, mais la limitation ne s'applique pas : la console utilise l'abonnement d'accès total, qui n'appartient pas au produit Partenaires, donc les politiques du produit ne s'exécutent pas. Si la politique est refusée à l'enregistrement, l'éditeur indique la ligne en erreur : vérifiez la fermeture des balises.
 
 ### 4. Publier une version v2 (optionnel)
 
@@ -228,10 +207,9 @@ Les valeurs du laboratoire sont volontairement basses pour être atteintes à la
 
 #### 5.1. Calculer une limite par abonnement pour le cas fourni et la justifier
 
-- **A3-5.1.1** — Créez `C:\APIM\reponses-atelier3.txt` avec la trame de la section « Fichier de réponses ».
-- **A3-5.1.2** — Lisez le cas suivant : une API de consultation de stocks sert 8 consommateurs partenaires. Chacun appelle en moyenne 30 fois par minute, 70 fois par minute au 95e centile, et jusqu'à 110 fois par minute lors d'une synchronisation nocturne prévue au contrat. Le service principal supporte 1 200 appels par minute sans dégradation.
-- **A3-5.1.3** — Proposez une limite d'appels par minute et par abonnement, notez votre calcul et le comportement attendu d'un client qui reçoit un 429, puis enregistrez.
-- **A3-5.1.4** — Comparez à la section « Réponses de référence ».
+- **A3-5.1.1** — Lisez le cas suivant : une API de consultation de stocks sert 8 consommateurs partenaires. Chacun appelle en moyenne 30 fois par minute, 70 fois par minute au 95e centile, et jusqu'à 110 fois par minute lors d'une synchronisation nocturne prévue au contrat. Le service principal supporte 1 200 appels par minute sans dégradation.
+- **A3-5.1.2** — Proposez une limite d'appels par minute et par abonnement, expliquez votre calcul et indiquez comment un client doit réagir s’il reçoit un 429.
+- **A3-5.1.3** — Comparez à la section « Réponses de référence ».
 
 **Résultat attendu :** une limite comprise entre l'usage légitime le plus élevé et la part de capacité de chaque consommateur, avec un calcul explicite.
 
@@ -247,11 +225,10 @@ Les valeurs du laboratoire sont volontairement basses pour être atteintes à la
 
 ## Validation finale
 
-- Le produit **Partenaires** est publié avec l’API du laboratoire et Statut. Si vous réalisez l’étape 4, il contient aussi Statut v2.
+- Le produit **Partenaires** est publié avec l’API Petstore et Statut. Si vous réalisez l’étape 4, il contient aussi Statut v2.
 - L'abonnement `partenaire-NN` fonctionne avec sa nouvelle clé primaire.
 - Huit appels rapides produisent des 200 puis des 429 avec `Retry-After`.
-- Les réponses de l’API du laboratoire portent `X-Correlation-Id`.
-- Si vous avez réalisé l’étape 5, `C:\APIM\reponses-atelier3.txt` contient un seuil justifié et comparé à la référence.
+- Les réponses de l’API Petstore portent `X-Correlation-Id`.
 
 ## Réponses de référence
 

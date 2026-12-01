@@ -13,19 +13,19 @@ Document réservé au formateur. Il décrit l'abonnement, les droits, la démons
 | Postes | Navigateur récent, accès sortant au portail Azure, à Cloud Shell, à `login.microsoftonline.com` et à `petstore3.swagger.io` |
 | Liste des participants | Identifiant numérique distinct et compte de formation de chacun. Communiquer l’identifiant sur deux chiffres, par exemple 07. |
 
-## Créneaux pratiques et refonte
+## Créneaux pratiques
 
 Chaque participant commence avec son compte et son groupe de ressources vide. Faites vérifier la connexion et le changement de mot de passe avant le premier créneau si les comptes viennent d’être distribués. L’instance de démonstration est facultative et les participants créent leur propre instance.
 
 | Atelier | Répartition cible | Point de passage |
 |---|---|---|
-| 1. Choisir et créer sa passerelle | 15 min pour vérifier les accès et repérer l’historique, 15 min pour configurer et contrôler le formulaire Basic v2, 30 min pour comparer deux scénarios et réviser chaque décision après un changement de contrainte, 20 min pour relever les preuves dans la vue d’ensemble, le journal et la passerelle, 10 min pour traiter l’incident simulé et vérifier les résultats. **Total 90 min.** | Basic v2 en ligne, deux choix justifiés et révisés, preuve de déploiement retrouvée et diagnostic expliqué |
+| 1. Choisir et créer sa passerelle | 15 min pour vérifier les accès et repérer l’historique, 15 min pour configurer et contrôler le formulaire Basic v2, jusqu’à 30 min de marge pour le provisionnement Azure, 20 min pour relever les preuves dans la vue d’ensemble, le journal et la passerelle, 10 min pour traiter l’incident simulé et vérifier les résultats. **Créneau de 90 min.** | Basic v2 en ligne, preuve de déploiement retrouvée et diagnostic expliqué |
 | 2. Petstore et Statut | 10 min pour ouvrir la session, 20 min pour importer et tester Petstore, 20 min pour simuler Statut, 10 min de marge | Contraste 401/200 pour Petstore et 200 simulé pour Statut |
 | 3. Produit et politiques | 15 min pour le produit et l’abonnement, 15 min pour la rotation, 20 min pour appliquer et tester les politiques, 10 min de marge | Clé de produit utilisable, limitation observable et en-tête de corrélation |
 | 4. Sécurité et supervision | 20 min pour les inscriptions et la politique, 10 min pour les essais de jeton, 20 min pour raccorder la télémétrie et générer le trafic, 10 min pour la lecture des premiers journaux | Réponses 401/200 et collecte configurée. Relire les journaux après ingestion si nécessaire |
 | 5. Services hébergés | 10 min pour préparer Cloud Shell et l’archive, 20 min pour Azure Functions, 15 min pour App Service, 15 min pour publier et tester les routes | Les deux routes répondent. La troisième route sur une machine virtuelle est un prolongement |
 
-La refonte prévoit quatre créneaux de 90 minutes dans l’architecture pédagogique. La première ligne correspond au nouveau support participant. Les lignes 2 à 5 décrivent les supports existants avant leur refonte. Pour l’atelier 1, lancez Basic v2 avant la comparaison des niveaux. Lors de l’essai, relevez l’heure de soumission puis celle du passage à l’état en ligne. Chronométrez aussi les manipulations et l’exercice de comparaison afin de distinguer le temps de travail et l’attente Azure.
+Pour l’atelier 1, relevez l’heure de soumission puis celle du passage à l’état en ligne. Chronométrez aussi les manipulations afin de distinguer le temps de travail et l’attente Azure.
 
 ## 1. Abonnement et fournisseurs de ressources
 
