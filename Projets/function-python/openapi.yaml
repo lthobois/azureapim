@@ -1,0 +1,27 @@
+openapi: 3.0.3
+info:
+  title: Contrôle d’état
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      operationId: health
+      summary: Vérifier l’état du service
+      responses:
+        '200':
+          description: Le service répond
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - backend
+                  - status
+                properties:
+                  backend:
+                    type: string
+                    example: function-python
+                  status:
+                    type: string
+                    enum:
+                      - ok
