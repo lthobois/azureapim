@@ -127,6 +127,7 @@ La description des paramètres documente l'API et prépare la console de test. L
 
     ```bash
     curl -s -o /dev/null -w "%{http_code}\n" "$GW/petstore/pet/findByStatus?status=available" -H "Ocp-Apim-Subscription-Key: $KEY"
+    curl -fsS "$GW/petstore/pet/findByStatus?status=available" -H "Ocp-Apim-Subscription-Key: $KEY"
     curl -i "$GW/petstore/inconnu" -H "Ocp-Apim-Subscription-Key: $KEY"
     ```
 

@@ -14,7 +14,7 @@ La clé d'abonnement identifie un consommateur mais ne prouve pas son identité 
 
 - des inscriptions d'applications `apim-fdx-NN-api` et `apim-fdx-NN-client` ;
 - de l’API Petstore qui renvoie 401 sans jeton valide et 200 avec un jeton ;
-- en bonus, du portail des développeurs publié ;
+- en bonus, du portail des développeurs publié, d’un compte local connecté et d’un appel réussi depuis la console de test ;
 - d'Application Insights `appi-apim-NN` et de l'espace de travail Log Analytics `log-apim-NN` alimentés par l'instance.
 
 ## Environnement
@@ -47,7 +47,7 @@ Chaque tâche porte une référence de la forme **A4-2.2.1** : atelier, thémati
 | 1 | Inscrire l'API et le client dans Entra ID |
 | 2 | Protéger l’API Petstore par un jeton |
 | 3 | Appeler l'API sans puis avec jeton |
-| 4 | Publier le portail des développeurs (optionnel) |
+| 4 | Publier et tester le portail des développeurs avec un compte local (optionnel) |
 | 5 | Connecter la supervision et générer du trafic |
 | 6 | Analyser l'usage et détecter une anomalie |
 
@@ -160,7 +160,7 @@ Les appels comparés prouvent que la clé seule ne suffit plus et que seul un cl
 
 Le dernier réglage retire le jeton avant l’appel au service principal. Si l’appel direct à `https://petstore3.swagger.io/api/v3/pet/findByStatus?status=available` renvoie `500`, ajoutez temporairement une opération `GET /atelier4-sonde` dans Petstore. Dans sa section `inbound`, après `<base />`, ajoutez `<return-response><set-status code="200" reason="OK" /></return-response>`. Rejouez les trois appels sur `/petstore/atelier4-sonde`. Vous devez obtenir `401`, `200`, puis `401`. Le `<base />` applique les contrôles d’authentification avant la réponse simulée.
 
-### 4. Publier le portail des développeurs (optionnel)
+### 4. Publier et tester le portail des développeurs avec un compte local (optionnel)
 
 #### Pourquoi cette étape
 
@@ -177,6 +177,19 @@ Le portail permet aux consommateurs de découvrir les API et de s'abonner en lib
 - **A4-4.2.2** — Ouvrez `https://apim-fdx-NN-xx.developer.azure-api.net/products` dans une fenêtre de navigation privée. Vérifiez que le bouton **Sign in** est affiché avant de contrôler la liste des produits.
 
 **Résultat attendu :** le produit **Partenaires** est publié et associé à **Administrators** et **Developers**. Si l’éditeur affiche le catalogue, comparez son contenu avec la liste des API du produit sous **Products** dans Azure. En navigation privée, le visiteur anonyme appartient au groupe **Invités** : **Partenaires**, visible seulement des groupes Administrateurs et Développeurs, n'apparaît pas. CORS (Cross-Origin Resource Sharing) autorise la console de test du portail à appeler la passerelle depuis le domaine du portail. Si le portail ne charge pas, vérifiez l’état de publication. Si le catalogue anonyme charge et affiche **No products to display**, le résultat est compatible avec la visibilité du produit.
+
+#### 4.3. Activer le fournisseur Username and password et créer un compte
+
+- **A4-4.3.1** — Dans le portail Azure, ouvrez votre instance puis **Developer portal** > **Identities**. Vérifiez que **Username and password** figure dans **Provider type**. S’il est absent, sélectionnez **+ Add**, choisissez **Username and password** dans **Type**, puis cliquez sur **Add**. Après cet ajout, revenez dans **Portal overview** et republiez le portail. [Configurer le fournisseur Username and password](https://learn.microsoft.com/en-us/azure/api-management/developer-portal-basic-authentication).
+- **A4-4.3.2** — Ouvrez **Developer portal** > **Users** > **+ Add**. Renseignez le prénom et le nom du compte de test, une adresse e-mail de formation et un mot de passe réservé à ce compte. Cliquez sur **Add**, puis vérifiez que le compte est **Active** et appartient au groupe **Developers**. [Créer un compte développeur](https://learn.microsoft.com/en-us/azure/api-management/api-management-howto-create-or-invite-developers).
+
+#### 4.4. Se connecter, s’abonner et appeler Statut
+
+- **A4-4.4.1** — Revenez dans la fenêtre privée de l’étape 4.2. Cliquez sur **Sign in**, puis saisissez l’adresse e-mail et le mot de passe du compte local. Vérifiez que le profil affiche ce compte. Ouvrez **Products** et vérifiez que **Partenaires** est désormais visible.
+- **A4-4.4.2** — Ouvrez **Partenaires**, saisissez `portail-NN` comme nom d’abonnement et cliquez sur **Subscribe**. Dans le profil du compte, vérifiez que l’abonnement au produit est actif. S’il est en attente, vérifiez dans le portail Azure le réglage d’approbation du produit configuré à l’atelier 3. [Abonnements API Management](https://learn.microsoft.com/en-us/azure/api-management/api-management-howto-create-subscriptions).
+- **A4-4.4.3** — Dans **APIs**, ouvrez **Statut** > **Ping** puis **Try it**. Sélectionnez l’abonnement `portail-NN` dans la console, ou renseignez l’en-tête `Ocp-Apim-Subscription-Key` avec sa clé primaire depuis le profil. Cliquez sur **Send** et contrôlez le code **200** et le corps `{"statut":"ok","source":"simulation"}`. Après le test, déconnectez-vous et vérifiez dans **Products** que **Partenaires** est de nouveau masqué.
+
+**Résultat attendu.** Le compte local ouvre une session et donne accès au produit. La clé de son abonnement autorise l’appel à `GET /statut/ping`. Petstore exige toujours son jeton Microsoft Entra ID en plus de la clé. Si la console signale une erreur CORS, reprenez **A4-4.1.2**. Si la passerelle renvoie **401** sur Statut, vérifiez la clé et l’état de l’abonnement.
 
 ### 5. Connecter la supervision et générer du trafic
 
@@ -269,7 +282,7 @@ Après l’activation d’un nouveau paramètre de diagnostic, Azure Monitor ind
 ## Validation finale
 
 - l’API Petstore renvoie 401 sans jeton et 200 avec la clé et un jeton valide.
-- Si vous avez réalisé l’étape 4, le portail des développeurs est publié ; le produit Partenaires n'apparaît pas aux visiteurs anonymes.
+- Si vous avez réalisé l’étape 4, le compte local voit **Partenaires** après connexion et obtient **200** sur **Statut** avec son abonnement. Le produit est masqué après déconnexion.
 - Application Insights `appi-apim-NN` et la table `ApiManagementGatewayLogs` contiennent les appels de l'atelier.
 
 ## Réponses de référence
