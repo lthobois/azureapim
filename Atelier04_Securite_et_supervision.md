@@ -19,10 +19,10 @@ La clé d'abonnement identifie un consommateur mais ne prouve pas son identité 
 
 ## Environnement
 
-Dans Cloud Shell, définissez la route de l’opération **Returns pet inventories by status** de Petstore avant le premier appel.
+Dans Cloud Shell, définissez la route de l’opération **Finds Pets by status** de Petstore avant le premier appel.
 
 ~~~bash
-ROUTE='/petstore/store/inventory'
+ROUTE='/petstore/pet/findByStatus?status=available'
 ~~~
 
 - Instance Basic v2 de [l’atelier 1](Atelier01_Composants_et_niveaux.md), l’API Petstore et Statut de [l’atelier 2](Atelier02_Deploiement_et_exposition.md), produit **Partenaires**, abonnement `partenaire-NN` et limite de l’[atelier 3](Atelier03_Produits_et_politiques.md). Retrouvez **Gateway URL** dans **Overview** et la clé primaire dans **APIs** > **Subscriptions** > `partenaire-NN`.
@@ -62,19 +62,19 @@ Dans le flux d'identifiants client, deux applications sont déclarées dans Entr
 #### 1.1. Inscrire apim-fdx-NN-api et exposer son URI d'ID d'application api://
 
 - **A4-1.1.1** — Dans la recherche globale du portail, ouvrez **Microsoft Entra ID**. Vérifiez que le domaine affiché est celui de formation. Ouvrez **App registrations** > **+ New registration**. Saisissez `apim-fdx-NN-api`, choisissez **Accounts in this organizational directory only** et laissez **Redirect URI** vide. Cliquez sur **Register**, puis ouvrez **Overview** et repérez **Application (client) ID** et **Directory (tenant) ID**.
-- **A4-1.1.2** — Dans **Expose an API**, cliquez sur **Add** à côté de **Application ID URI**, acceptez la valeur proposée `api://<ID d'application>`, puis enregistrez.
+- **A4-1.1.2** — Dans **Expose an API**, cliquez sur **Add** à côté de **Application ID URI**. Le bouton peut s’appeler **Add the App ID URI** dans le portail français. Acceptez la valeur proposée `api://<ID d'application>`, puis enregistrez.
 
 #### 1.2. Inscrire apim-fdx-NN-client et lui créer un secret
 
 - **A4-1.2.1** — Revenez à **App registrations** > **+ New registration**. Inscrivez `apim-fdx-NN-client` dans le même annuaire, avec **Accounts in this organizational directory only** et **Redirect URI** vide. Cliquez sur **Register**, puis repérez son propre **Application (client) ID** dans **Overview**. Il identifie le client qui présente le jeton. L’identifiant de la première inscription identifie l’API destinataire du jeton.
-- **A4-1.2.2** — Dans **Certificates & secrets**, cliquez sur **+ New client secret**, description `atelier4`, expiration la plus courte proposée, puis **Add**.
+- **A4-1.2.2** — Dans **Certificates & secrets**, cliquez sur **+ New client secret**, saisissez `atelier4` comme description et choisissez la durée prédéfinie la plus courte (90 jours dans le portail testé), puis cliquez sur **Add**.
 - **A4-1.2.3** — Copiez immédiatement la colonne **Value** du secret et définissez dans Cloud Shell les variables suivantes, en relevant les identifiants dans **Overview** de chaque inscription :
 
     ```bash
     TENANT="<ID de l'annuaire (locataire)>"
     API_ID="<ID d'application (client) de apim-fdx-NN-api>"
     CLIENT_ID="<ID d'application (client) de apim-fdx-NN-client>"
-    CLIENT_SECRET='<valeur du secret>'
+    read -r -s -p 'Valeur du secret client : ' CLIENT_SECRET; printf '\n'
     ```
 
 **Résultat attendu :** la page **Expose an API** de `apim-fdx-NN-api` affiche l'URI `api://` suivi de son ID d'application. La valeur du secret n'est affichée qu'une fois : si vous l'avez perdue ou si la session Cloud Shell a expiré, créez un nouveau secret plutôt que de chercher l'ancien. Un message « Vous n'êtes pas autorisé à créer des inscriptions » signifie que le locataire l'interdit : signalez la référence **A4-1.1.1**.
@@ -133,7 +133,11 @@ Les appels comparés prouvent que la clé seule ne suffit plus et que seul un cl
       -d "grant_type=client_credentials" -d "client_id=$CLIENT_ID" \
       --data-urlencode "client_secret=$CLIENT_SECRET" \
       -d "scope=api://$API_ID/.default" | jq -r .access_token)
-    echo "${TOKEN:0:25}..."
+    if [[ -z "$TOKEN" || "$TOKEN" == null ]]; then
+      echo 'Aucun jeton reçu : vérifiez la réponse Entra ID avant de poursuivre.'
+    else
+      echo 'Jeton reçu.'
+    fi
     ```
 
 - **A4-3.2.2** — Décodez la partie centrale du jeton, qui contient les revendications :
@@ -154,7 +158,7 @@ Les appels comparés prouvent que la clé seule ne suffit plus et que seul un cl
 
 **Résultat attendu :** avec la clé seule, la passerelle renvoie **401** et un message d'erreur sur le jeton absent ou invalide. Le jeton commence par `eyJ` ; ses revendications montrent `aud` égal à `api://<API_ID>` (jeton v1) ou à `<API_ID>` (jeton v2), `iss` contenant votre ID de locataire, `appid` ou `azp` égal à `CLIENT_ID`, et `exp` sous forme de date Unix. Avec la clé et le jeton, l'appel renvoie **200** et l'en-tête `x-correlation-id`. Le jeton altéré renvoie **401** : la signature n'est plus valide. Si `TOKEN` vaut `null`, affichez la réponse d'Entra ID en retirant `| jq -r .access_token` : un code `AADSTS7000215` signale un secret erroné, `AADSTS500011` une étendue inconnue. La console de test du portail Azure renvoie désormais 401 sur l’API Petstore, car elle n'envoie pas de jeton : c'est attendu.
 
-Le dernier réglage retire le jeton avant l’appel au service principal. Si l’appel direct à `https://petstore3.swagger.io/api/v3/store/inventory` renvoie `500`, ajoutez temporairement une opération `GET /atelier4-sonde` dans Petstore. Dans sa section `inbound`, après `<base />`, ajoutez `<return-response><set-status code="200" reason="OK" /></return-response>`. Rejouez les trois appels sur `/petstore/atelier4-sonde`. Vous devez obtenir `401`, `200`, puis `401`. Le `<base />` applique les contrôles d’authentification avant la réponse simulée.
+Le dernier réglage retire le jeton avant l’appel au service principal. Si l’appel direct à `https://petstore3.swagger.io/api/v3/pet/findByStatus?status=available` renvoie `500`, ajoutez temporairement une opération `GET /atelier4-sonde` dans Petstore. Dans sa section `inbound`, après `<base />`, ajoutez `<return-response><set-status code="200" reason="OK" /></return-response>`. Rejouez les trois appels sur `/petstore/atelier4-sonde`. Vous devez obtenir `401`, `200`, puis `401`. Le `<base />` applique les contrôles d’authentification avant la réponse simulée.
 
 ### 4. Publier le portail des développeurs (optionnel)
 
@@ -164,13 +168,13 @@ Le portail permet aux consommateurs de découvrir les API et de s'abonner en lib
 
 #### 4.1. Publier le portail et activer CORS pour sa console de test
 
-- **A4-4.1.1** — Dans l’instance, ouvrez **Developer portal** > **Portal settings**. Si le portail est désactivé, sélectionnez **Enabled** puis **Save**. Ouvrez ensuite **Portal overview**, cliquez sur **Publish** et confirmez. [Activation du portail des développeurs](https://learn.microsoft.com/en-us/azure/api-management/developer-portal-overview).
-- **A4-4.1.2** — Sur la même page, cliquez sur **Enable CORS** si le bouton est proposé.
+- **A4-4.1.1** — Dans l’instance, ouvrez **Developer portal** > **Portal settings**. Si le portail est désactivé, sélectionnez **Enabled** puis **Save**. Attendez la confirmation d’activation avant d’ouvrir **Portal overview**. Si Azure signale que le service est en cours de transition, attendez la fin de la mise à jour, puis actualisez la vue. Cliquez sur **Publish** et confirmez. [Activation du portail des développeurs](https://learn.microsoft.com/en-us/azure/api-management/developer-portal-overview).
+- **A4-4.1.2** — Sur la même page, cliquez sur **Enable CORS** si le bouton est proposé. Confirmez l’ajout de l’origine du portail et vérifiez que le récapitulatif signale que CORS est configuré.
 
 #### 4.2. Comparer la vue administrateur et la vue anonyme
 
 - **A4-4.2.1** — Cliquez sur **Developer portal** en haut de la page de l’instance pour ouvrir l’éditeur. Dans **Pages**, sélectionnez **Products: List**, puis **View as > Administrators**. Si l’aperçu affiche **No products to display**, vérifiez dans Azure **Products > Partenaires > Product > Visibility** que les groupes **Administrators** et **Developers** sont associés au produit. Relevez l’écart entre l’aperçu et la configuration.
-- **A4-4.2.2** — Ouvrez `https://apim-fdx-NN-xx.developer.azure-api.net` dans une fenêtre de navigation privée et consultez les mêmes pages.
+- **A4-4.2.2** — Ouvrez `https://apim-fdx-NN-xx.developer.azure-api.net/products` dans une fenêtre de navigation privée. Vérifiez que le bouton **Sign in** est affiché avant de contrôler la liste des produits.
 
 **Résultat attendu :** le produit **Partenaires** est publié et associé à **Administrators** et **Developers**. Si l’éditeur affiche le catalogue, comparez son contenu avec la liste des API du produit sous **Products** dans Azure. En navigation privée, le visiteur anonyme appartient au groupe **Invités** : **Partenaires**, visible seulement des groupes Administrateurs et Développeurs, n'apparaît pas. CORS (Cross-Origin Resource Sharing) autorise la console de test du portail à appeler la passerelle depuis le domaine du portail. Si le portail ne charge pas, vérifiez l’état de publication. Si le catalogue anonyme charge et affiche **No products to display**, le résultat est compatible avec la visibilité du produit.
 
@@ -192,7 +196,7 @@ Les journaux de passerelle envoyés à Log Analytics décrivent chaque appel et 
 
 #### 5.3. Envoyer les journaux de passerelle vers log-apim-NN par le paramètre de diagnostic diag-apim-NN
 
-- **A4-5.3.1** — Ouvrez **Monitoring** > **Diagnostic settings** > **+ Add diagnostic setting**. Nom `diag-apim-NN`, cochez la catégorie des journaux de passerelle (**Logs related to ApiManagement Gateway**), puis **Send to Log Analytics workspace** : `log-apim-NN`, table de destination **Resource specific**. Enregistrez.
+- **A4-5.3.1** — Ouvrez **Monitoring** > **Diagnostic settings** (**Supervision** > **Paramètres de diagnostic** dans le portail français) > **+ Add diagnostic setting**. Nom `diag-apim-NN`, cochez la catégorie des journaux de passerelle (**Logs related to ApiManagement Gateway**), puis **Send to Log Analytics workspace** : `log-apim-NN`, table de destination **Resource specific**. Enregistrez.
 
 #### 5.4. Générer un trafic normal, puis deux rafales anormales
 
@@ -210,7 +214,7 @@ Les journaux de passerelle envoyés à Log Analytics décrivent chaque appel et 
     for i in $(seq 1 20); do curl -s -o /dev/null -w "%{http_code} " "$GW/statut/ping" -H "Ocp-Apim-Subscription-Key: $KEY"; done; echo
     ```
 
-**Résultat attendu :** les appels normaux affichent dix fois `200` ; la première série anormale affiche des `401` puis des `429` une fois la limite atteinte, car la limite du produit s'applique avant le contrôle du jeton ; la rafale sur Statut affiche cinq `200` puis des `429`. Le jeton expire au bout d'environ une heure : si les appels normaux renvoient 401, reprenez la tâche **A4-3.2.1**. Pendant l'arrivée des données, vous pouvez revenir à l’étape 4 pour publier le portail.
+**Résultat attendu :** les appels normaux affichent dix fois `200` ; la première série anormale affiche des `401` puis des `429` une fois la limite atteinte, car la limite du produit s'applique avant le contrôle du jeton ; la rafale sur Statut affiche des `200` puis des `429`. Sur Basic v2, le rang du premier refus peut varier. Le jeton expire au bout d'environ une heure : si les appels normaux renvoient 401, reprenez la tâche **A4-3.2.1**. Pendant l'arrivée des données, vous pouvez revenir à l’étape 4 pour publier le portail.
 
 ### 6. Analyser l'usage et détecter une anomalie
 
@@ -220,7 +224,7 @@ Un usage anormal se repère par rapport à une référence : pic d'appels d'un a
 
 #### 6.1. Consulter les requêtes dans Application Insights
 
-- **A4-6.1.1** — Environ cinq minutes après le trafic, ouvrez `appi-apim-NN` > **Logs**, fermez la galerie de requêtes, puis exécutez :
+- **A4-6.1.1** — Environ cinq minutes après le trafic, ouvrez `appi-apim-NN` > **Logs**, fermez la galerie de requêtes et choisissez **Mode KQL** dans le sélecteur. Si l’écran affiche le mode **Agent**, désactivez-le pour revenir à l’éditeur manuel. Exécutez :
 
     ```kusto
     requests
@@ -234,7 +238,7 @@ Un usage anormal se repère par rapport à une référence : pic d'appels d'un a
 #### 6.2. Lire l'analytique et les journaux de passerelle de l'instance
 
 - **A4-6.2.1** — Dans l'instance, ouvrez **Monitoring** > **Analytics** et parcourez les vues par API, par opération et par abonnement.
-- **A4-6.2.2** — Ouvrez **Monitoring** > **Logs** et exécutez :
+- **A4-6.2.2** — Ouvrez **Monitoring** > **Logs** (**Supervision** > **Journaux** dans le portail français), sélectionnez **Mode KQL** comme à l’étape **A4-6.1.1**, puis exécutez :
 
     ```kusto
     ApiManagementGatewayLogs
@@ -250,7 +254,7 @@ Après l’activation d’un nouveau paramètre de diagnostic, Azure Monitor ind
 - **A4-6.3.1** — Écrivez dans l'onglet **Logs** de l'instance une requête qui signale, par intervalle de 5 minutes, les adresses IP ou les abonnements présentant plus de 10 réponses 401 ou plus de 5 réponses 429. Exécutez-la, puis expliquez la réaction prévue si un seuil est dépassé.
 - **A4-6.3.2** — Comparez votre requête à la section « Réponses de référence ».
 
-**Résultat attendu :** la requête Application Insights liste les opérations appelées avec leurs codes 200, 401 et 429 ; le mappage d’application montre la dépendance vers le nom d’hôte du service choisi avec sa durée moyenne. L'analytique et la table `ApiManagementGatewayLogs` présentent les mêmes appels, ventilés par API, code de réponse et abonnement `partenaire-NN`. Votre requête de détection renvoie au moins une ligne correspondant aux rafales de l'étape 5, avec l'adresse IP de Cloud Shell. Si l'analytique ou la table sont vides, les journaux ne sont pas encore arrivés : attendez cinq minutes de plus ; si elles restent vides après quinze minutes, vérifiez le paramètre de diagnostic de la tâche **A4-5.3.1**.
+**Résultat attendu :** la requête Application Insights liste les opérations appelées avec leurs codes 200, 401 et 429 ; le mappage d’application montre la dépendance vers le nom d’hôte du service choisi avec sa durée moyenne. La table `ApiManagementGatewayLogs` ventile les appels reçus par API, code de réponse et abonnement `partenaire-NN`. Les totaux peuvent différer pendant l’ingestion. Votre requête de détection renvoie au moins une ligne correspondant aux rafales de l'étape 5, avec l'adresse IP de Cloud Shell. Si l'analytique ou la table sont vides, les journaux ne sont pas encore arrivés : attendez cinq minutes de plus ; si elles restent vides après quinze minutes, vérifiez le paramètre de diagnostic de la tâche **A4-5.3.1**.
 
 ## Erreurs fréquentes
 

@@ -81,7 +81,8 @@ L'import lit la spécification OpenAPI : il crée les opérations et retient l'U
 - **A2-2.1.2** — Sélectionnez **Full**, entrez d’abord l’adresse de la spécification et attendez le préremplissage des noms. Remplacez ensuite les valeurs proposées :
 
     - spécification OpenAPI : `https://petstore3.swagger.io/api/v3/openapi.json` ;
-    - nom d'affichage : `Petstore` ; nom : `petstore` ;
+    - nom d'affichage : `Petstore` ; 
+    - nom : `petstore` ;
     - suffixe de l'URL de l'API : `petstore` ;
     - schéma d'URL : **HTTPS** seul.
 
@@ -189,7 +190,13 @@ Une API qui répond n'est pas encore prête pour des consommateurs réels. Vous 
 ## Validation finale
 
 - La vue d'ensemble de l'instance affiche **Online** et **Basic v2**.
-- `curl -s -o /dev/null -w "%{http_code}\n" "$GW/petstore/store/inventory" -H "Ocp-Apim-Subscription-Key: $KEY"` affiche `200`, et `401` sans l'en-tête.
+- Les deux appels à `findByStatus` affichent respectivement `200` et `401` :
+
+    ```bash
+    CHECK_URL="$GW/petstore/pet/findByStatus?status=available"
+    curl -sS -o /dev/null -w "%{http_code}\n" "$CHECK_URL" -H "Ocp-Apim-Subscription-Key: $KEY"
+    curl -sS -o /dev/null -w "%{http_code}\n" "$CHECK_URL"
+    ```
 - `curl -s "$GW/statut/ping" -H "Ocp-Apim-Subscription-Key: $KEY"` renvoie l'exemple simulé.
 
 ## Réponses de référence

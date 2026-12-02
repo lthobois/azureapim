@@ -5,7 +5,7 @@ $subscription = '68ab3878-7036-44e7-a31e-b44492683714'
 $domain = 'lthoboislive.onmicrosoft.com'
 $session = 'novembre'
 $region = 'francecentral'
-$participants = 4
+$participants = 5
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $true
@@ -66,5 +66,9 @@ $cred.UserName
 $cred.GetNetworkCredential().Password
 
 $cred = Import-Clixml -LiteralPath 'C:\Users\lthob\AppData\Local\AAMF\Comptes\e6fef7c8-bf13-42b0-b21f-2eeaeb1174d0\68ab3878-7036-44e7-a31e-b44492683714\novembre\aamf-novembre-04.credential.clixml'
+$cred.UserName
+$cred.GetNetworkCredential().Password
+
+$cred = Import-Clixml -LiteralPath 'C:\Users\lthob\AppData\Local\AAMF\Comptes\e6fef7c8-bf13-42b0-b21f-2eeaeb1174d0\68ab3878-7036-44e7-a31e-b44492683714\novembre\aamf-05.credential.clixml'
 $cred.UserName
 $cred.GetNetworkCredential().Password

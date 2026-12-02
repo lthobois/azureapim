@@ -56,7 +56,7 @@ Chaque référence, comme **A1-1.2.1**, identifie l’atelier, la thématique, l
 
 - **A1-3.1.3** — Ouvrez l’onglet des compléments (**Add-ons** ou **Monitor + secure**, **Compléments** en français). Laissez **Enable Application Insights** décoché. Vous créerez et connecterez la destination de télémétrie dans l’atelier 4. Laissez **Virtual network** sur **None** dans **Networking** si le champ est proposé et conservez les réglages réseau du laboratoire.
 - **A1-3.1.4** — Ouvrez **Managed identity**, puis activez **System assigned managed identity**. Cette identité appartient à l’instance. L’attribution d’un rôle sur un service cible constitue une opération distincte.
-- **A1-3.1.5** — Cliquez sur **Review + create** (**Vérifier + créer**). Attendez la réussite de la validation et relisez l’abonnement, le groupe, la région, le nom et **Basic v2** avec une unité. Si Azure signale une erreur, ouvrez l’onglet concerné et corrigez le champ indiqué, puis relancez la validation.
+- **A1-3.1.5** — Cliquez sur **Review + create** (bouton **Vérifier + créer**, onglet **Vérifier + installer** dans le portail français). Attendez la réussite de la validation et relisez l’abonnement, le groupe, la région, le nom et **Basic v2** avec une unité. Si Azure signale une erreur, ouvrez l’onglet concerné et corrigez le champ indiqué, puis relancez la validation.
 #### 3.2. Contrôler le récapitulatif et lancer le déploiement
 
 Faites ce contrôle juste avant de soumettre la création. Il permet de reconnaître les valeurs qu’Azure peut présélectionner et qui ne correspondent pas au laboratoire.

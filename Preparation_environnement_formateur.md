@@ -99,7 +99,7 @@ Adapter la région et la liste. Attribuer des identifiants distincts aux partici
 6. Quelques centaines d'appels générés pour alimenter la métrique **Requêtes** :
 
     ```bash
-    for i in $(seq 1 200); do curl -s -o /dev/null "$GW/petstore/store/inventory" -H "Ocp-Apim-Subscription-Key: $KEY"; sleep 1; done
+    for i in $(seq 1 200); do curl -s -o /dev/null "$GW/petstore/pet/findByStatus?status=available" -H "Ocp-Apim-Subscription-Key: $KEY"; sleep 1; done
     ```
 
 ## 4. Microsoft Entra ID (atelier 4)

@@ -20,10 +20,10 @@ L’API Petstore et l'API Statut de l'atelier 2 sont appelables par quiconque po
 
 ## Environnement
 
-Dans Cloud Shell, définissez la route de l’opération **Returns pet inventories by status** de Petstore avant le premier appel.
+Dans Cloud Shell, définissez la route de l’opération **Finds Pets by status** de Petstore avant le premier appel.
 
 ~~~bash
-ROUTE='/petstore/store/inventory'
+ROUTE='/petstore/pet/findByStatus?status=available'
 ~~~
 
 - Terminez [l’atelier 2](Atelier02_Deploiement_et_exposition.md) pour disposer de l’API Petstore et de Statut sur l’instance de l’atelier 1. Pour reprendre, recherchez **API Management services**, filtrez sur `rg-apim-NN`, ouvrez votre instance, puis copiez **Overview** > **Gateway URL**. Sous **APIs** > **APIs**, vérifiez que l’API Petstore et Statut sont présentes.
@@ -59,7 +59,7 @@ Les consommateurs s'abonnent à un produit, pas à une API. Le produit porte la 
 
 - **A3-1.1.1** — Dans l'instance, ouvrez **APIs** > **Products** > **+ Add**.
 - **A3-1.1.2** — Renseignez le nom d'affichage `Partenaires`, l'ID `partenaires` et la description `Produit des consommateurs partenaires`. Cochez **Published** et **Requires subscription** ; laissez **Requires approval** décoché.
-- **A3-1.1.3** — Dans la zone **APIs**, sélectionnez l’API Petstore et **Statut**, puis cliquez sur **Create**. Si le sélecteur se ferme après le premier choix, créez le produit et ouvrez **Overview** > **Add API**. Sélectionnez l’API manquante, puis cliquez sur **Select**.
+- **A3-1.1.3** — Dans la zone **APIs**, sélectionnez **Petstore**, puis **Statut**. Vérifiez que les deux noms apparaissent dans le champ avant de cliquer sur **Create**. Si le sélecteur se ferme, rouvrez-le pour ajouter la seconde API. Si le produit est déjà créé, utilisez **Overview** > **Add API**, sélectionnez l’API manquante, puis cliquez sur **Select**.
 
 #### 1.2. Rendre le produit visible du groupe Développeurs
 
@@ -75,7 +75,7 @@ L'abonnement matérialise le droit d'un consommateur. Ses deux clés permettent 
 
 #### 2.1. Créer l'abonnement partenaire-NN d'étendue produit Partenaires
 
-- **A3-2.1.1** — Ouvrez **APIs** > **Subscriptions** > **+ Add subscription**. Renseignez le nom `partenaire-NN`, le nom d'affichage `Partenaire NN`, la valeur **Product** du champ **Scope** et le produit **Partenaires**, puis cliquez sur **Create**.
+- **A3-2.1.1** — Ouvrez **APIs** > **Subscriptions** > **+ Add subscription**. Renseignez le nom `partenaire-NN`, le nom d'affichage `Partenaire NN`, la valeur **Product** du champ **Scope** et le produit **Partenaires**, puis cliquez sur **Create**. Vous pouvez aussi partir de **Partenaires** > **Product** > **Subscriptions** > **Add subscription**. Dans ce formulaire, l’étendue est déjà fixée au produit.
 - **A3-2.1.2** — Ouvrez le menu `...` de `partenaire-NN`, cliquez sur **Show/hide keys** et copiez la clé primaire.
 
 #### 2.2. Appeler l’API Petstore et Statut avec la clé de partenaire-NN
@@ -166,7 +166,7 @@ Le quota porte sur 200 appels par heure. Son dépassement se lit dans la répons
     curl -s -D - -o /dev/null "$GW$ROUTE" -H "Ocp-Apim-Subscription-Key: $KEY" | grep -i -E "HTTP/|x-correlation-id"
     ```
 
-- **A3-3.4.2** — Dans **Test**, sélectionnez l’opération indiquée dans le tableau et envoyez la requête et lisez les en-têtes de la réponse.
+- **A3-3.4.2** — Dans **Petstore** > **Test**, sélectionnez **Finds Pets by status**, laissez `status` sur `available` et cliquez sur **Send**. Cherchez `X-Correlation-Id` dans les en-têtes de la réponse. Si l’en-tête manque juste après l’enregistrement de la stratégie, attendez quelques secondes et refaites l’appel.
 
 **Résultat attendu :** la rafale commence par des **200**, puis le refus **429** apparaît. Le rang du premier refus peut varier sur la passerelle v2. Si les huit appels passent, enchaînez quelques appels rapides et vérifiez que vous utilisez la clé du produit. [Comportement de la politique rate-limit](https://learn.microsoft.com/en-us/azure/api-management/rate-limit-policy). L'appel détaillé affiche `HTTP/1.1 429`, un en-tête `Retry-After` en secondes et un message indiquant que la limite de débit est dépassée. L'appel à l’API Petstore renvoie **200** et un en-tête `x-correlation-id` contenant un identifiant unique, différent à chaque appel. Dans la console de test, l'en-tête est également présent, mais la limitation ne s'applique pas : la console utilise l'abonnement d'accès total, qui n'appartient pas au produit Partenaires, donc les politiques du produit ne s'exécutent pas. Si la politique est refusée à l'enregistrement, l'éditeur indique la ligne en erreur : vérifiez la fermeture des balises.
 
@@ -179,12 +179,12 @@ Une rupture de contrat impose une nouvelle version, que les consommateurs adopte
 #### 4.1. Ajouter à Statut une version v2 en segment de chemin dans le produit Partenaires
 
 - **A3-4.1.1** — Dans la liste des API, ouvrez le menu `...` de **Statut**, puis **Add version**.
-- **A3-4.1.2** — Renseignez le nom `statut-v2`, choisissez **Path** et saisissez `v2` comme identificateur. Sélectionnez **Partenaires** si le champ **Products** est proposé, puis cliquez sur **Create**.
+- **A3-4.1.2** — Saisissez `v2` dans **Version identifier**, vérifiez que **Versioning scheme** vaut **Path** et renseignez `statut-v2` dans **Full API version name**. Sélectionnez **Partenaires** dans **Products**, puis cliquez sur **Create**.
 - **A3-4.1.3** — Ouvrez **Products** > **Partenaires** > **APIs** et contrôlez la présence de la version `v2`. Si elle manque, cliquez sur **+ Add**, sélectionnez la version `v2` de **Statut**, puis **Select**. La clé du produit donne alors accès à la nouvelle version. [Ajout d’une version à un produit](https://learn.microsoft.com/en-us/azure/api-management/api-management-get-started-publish-versions).
 
 #### 4.2. Modifier l'exemple de réponse de la v2 et tester les deux versions
 
-- **A3-4.2.1** — Dans la version **v2** de Statut, ouvrez **Design** > **Ping**. Dans **Frontend**, cliquez sur le crayon, puis ouvrez **Responses** > **200 OK**. Cliquez dans **Sample**, remplacez le JSON par le bloc suivant, puis enregistrez :
+- **A3-4.2.1** — Dans la version **v2** de Statut, ouvrez **Design** > **Ping**. Dans **Frontend**, cliquez sur le crayon, puis ouvrez **Responses** > **200 OK**. Cliquez dans **Sample**, remplacez le JSON par le bloc suivant, puis appuyez sur **Tab** pour quitter la cellule. Cliquez sur **Save** et attendez la confirmation d’enregistrement de l’opération :
 
     ```json
     {"statut": "ok", "version": "v2"}

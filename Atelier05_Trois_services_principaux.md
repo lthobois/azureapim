@@ -75,10 +75,12 @@ Vous jouez le rôle de la personne qui publie des interfaces de programmation d�
 
     ~~~bash
     az storage account create -g "$RG" -n "$ST" -l "$LOCATION" \
-      --sku Standard_LRS --allow-blob-public-access false
+      --sku Standard_LRS --allow-blob-public-access false &&
     az functionapp create -g "$RG" -n "$FN" --storage-account "$ST" \
       --flexconsumption-location "$LOCATION" --runtime python --runtime-version 3.11
     ~~~
+
+    Dans **Resource groups** > `rg-apim-NN`, actualisez la liste et repérez l’application de fonction `aamf-fn-NN-<suffixe>` et son compte de stockage. La sonde `health` apparaît après le déploiement du code à l’étape suivante.
 
 - **A5-2.1.2** — Emballez le projet Python et publiez-le. Le niveau `ANONYMOUS` s’applique à cette sonde de laboratoire. Le fichier `host.json` doit se trouver à la racine de l’archive de déploiement.
 
@@ -104,12 +106,13 @@ Vous jouez le rôle de la personne qui publie des interfaces de programmation d�
 
 - **A5-3.1.1** — Créez le plan et l’application. Le plan Basic B1 est facturé même sans trafic.
 
-    Si Azure indique un quota B1 à zéro, utilisez une région de repli autorisée pour le plan, par exemple `westeurope`. L’application utilisera la région de ce plan. La fonction et la passerelle peuvent rester dans la région de formation.
+    Si Azure indique un quota B1 à zéro, définissez `APP_LOCATION` sur la région de repli autorisée pour le plan, par exemple `APP_LOCATION=westeurope`, puis relancez le bloc. L’application utilisera la région de ce plan. La fonction et la passerelle restent dans la région de formation.
 
     ~~~bash
-    az appservice plan create -g "$RG" -n "$PLAN" -l "$LOCATION" --is-linux --sku B1
-    az webapp create -g "$RG" -p "$PLAN" -n "$APP" --runtime 'NODE:24-lts'
-    az webapp update -g "$RG" -n "$APP" --https-only true
+    APP_LOCATION="${APP_LOCATION:-$LOCATION}"
+    az appservice plan create -g "$RG" -n "$PLAN" -l "$APP_LOCATION" --is-linux --sku B1 &&
+    az webapp create -g "$RG" -p "$PLAN" -n "$APP" --runtime 'NODE:24-lts' &&
+    az webapp update -g "$RG" -n "$APP" --https-only true &&
     az webapp config set -g "$RG" -n "$APP" --startup-file 'node server.js'
     ~~~
 
@@ -125,7 +128,7 @@ Vous jouez le rôle de la personne qui publie des interfaces de programmation d�
 
 - **A5-3.2.1** — Appelez le nom d’hôte réel et vérifiez **200** et `backend=appservice-node`.
 
-    Attendez que le déploiement ait terminé **Starting the site**. Si le premier appel expire pendant le démarrage, réessayez après quelques instants. Si le délai persiste, ouvrez **Log stream** dans l’application et repérez la commande `node server.js` ou l’erreur de démarrage.
+    Attendez que `az webapp deploy` termine. **Warming up Kudu** puis **Build successful** sont des étapes intermédiaires. Le premier démarrage peut rester plusieurs minutes sur **Starting the site**. Si le premier appel expire pendant le démarrage, réessayez après quelques instants. Si le délai persiste, ouvrez **Log stream** dans l’application et repérez la commande `node server.js` ou l’erreur de démarrage.
 
     ~~~bash
     APP_HOST=$(az webapp show -g "$RG" -n "$APP" --query 'defaultHostName || properties.defaultHostName' -o tsv)
@@ -199,7 +202,7 @@ Vous jouez le rôle de la personne qui publie des interfaces de programmation d�
 
 ### 5.2. Comparer les réponses directes, les réponses de la passerelle et un chemin absent
 
-- **A5-5.2.1** — Appelez les routes créées par la même passerelle. Attendu **200** pour `function-python` et `appservice-node`, et pour `vm-docker-csharp` si vous avez réalisé l’étape 4. Un **404** immédiat après création peut provenir de la propagation. Rafraîchissez après quelques instants.
+- **A5-5.2.1** — Appelez les routes créées par la même passerelle. Attendu **200** pour `function-python` et `appservice-node`, et pour `vm-docker-csharp` si vous avez réalisé l’étape 4. Si le service répond en direct et que la passerelle renvoie **404** juste après la création, attendez quelques secondes et relancez l’appel. Si le **404** persiste, vérifiez l’opération et le préfixe à l’étape **A5-5.1.2**.
 
     ~~~bash
     routes=(lab-function lab-app)
@@ -221,8 +224,12 @@ Vous jouez le rôle de la personne qui publie des interfaces de programmation d�
 
     ~~~bash
     az network nsg rule delete -g "$RG" --nsg-name "$NSG" -n allow-lab-8080
+    az network nsg rule list -g "$RG" --nsg-name "$NSG" \
+      --query "length([?name=='allow-lab-8080'])" -o tsv
     az vm deallocate -g "$RG" -n "$VM"
     ~~~
+
+    Le contrôle de la règle doit afficher `0`.
 
 - **A5-5.3.2** — En fin de formation, consultez **Resource groups** > votre groupe et contrôlez la liste des ressources. Si le groupe est dédié exclusivement à votre laboratoire et que sa suppression a été convenue, utilisez **Delete resource group** puis saisissez son nom pour confirmer. Cette suppression est définitive et couvre aussi le plan App Service, les disques et les ressources réseau. Si le groupe doit être conservé, appliquez la procédure de nettoyage du formateur.
 
